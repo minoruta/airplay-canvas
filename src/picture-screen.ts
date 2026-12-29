@@ -11,6 +11,11 @@ export class PictureScreen extends Screen {
     super();
   }
 
+  override cleanup(): void {
+    super.cleanup();
+    fs.writeFileSync('blank.png', this.canvas.toBuffer('image/png'));
+  }
+
   update(artist?: string, title?: string): void {
     if (!this.drawScreen(artist, title)) {
       return; // No update needed

@@ -68,8 +68,9 @@ npm run dev
 
 ### 環境変数
 
-- `FB_DEVICE`: フレームバッファのデバイス名 (デフォルト: '/dev/fb0')
+- `FB_DEVICE`: フレームバッファのデバイス名 (デフォルト: '/dev/fb1')
   - `FB_DEVICE=''` と指定した時は、フレームバッファではなくファイルに出力します。
+- `IDLE_CLEAR_SECONDS`: 停止・一時停止後に画面を消すまでの秒数（デフォルト: 30、正の数）
 - `SCREEN_WIDTH`: スクリーン幅（デフォルト: 320）
 - `SCREEN_HEIGHT`: スクリーン高さ（デフォルト: 240）
 
@@ -78,7 +79,7 @@ npm run dev
 ### データフロー
 
 1. **メタデータ受信**: Shairport SyncからXML形式のメタデータを受信
-2. **解析**: `@minoruta/parse-shairport`ライブラリでパース
+2. **解析**: `src/metadata.ts`で曲情報と再生状態をパース
 3. **フィルタリング**: アーティスト名(`artist`)と楽曲名(`title`)のみを抽出
 4. **待ち合わせ**: 両方の情報が揃うまで最大3秒待機
 5. **描画**: Canvasライブラリで文字を描画
@@ -86,7 +87,7 @@ npm run dev
 
 ### 使用ライブラリ
 
-- **[@minoruta/parse-shairport](https://github.com/minoruta/parse-shairport)**: Shairport Syncメタデータ解析
+- **[metadata.ts](src/metadata.ts)**: parse-shairportを基に、再生状態通知への対応を追加したメタデータ解析
 - **[canvas](https://www.npmjs.com/package/canvas)**: Node.js Canvas API
 - **[RxJS](https://rxjs.dev/)**: リアクティブプログラミング
 - **TypeScript**: 型安全な開発
@@ -123,3 +124,25 @@ Volumio OS等のNodeバージョンが低い(14)時は、node-canvasのバージ
 - [Shairport Sync](https://github.com/mikebrady/shairport-sync) - AirPlayオーディオプレーヤー
 - [shairport-sync-metadata-reader](https://github.com/mikebrady/shairport-sync-metadata-reader)
 - [parse-shairport](https://github.com/minoruta/parse-shairport) - Shairport Syncメタデータ解析ライブラリ
+
+## 画面のクリア
+
+- アプリ起動時、画面デバイスを開いた直後に黒画面を書き込みます。
+- 再生終了・一時停止・フラッシュ通知を受信すると、既定で30秒後に画面をクリアします。
+- 待機中に再生開始・再開通知が来ればクリアを取り消します。曲情報の更新がないだけでは、再生中の画面は消しません。
+- 一時停止後、同じ曲の情報が再送されずに再開しても、保持していた曲情報を再表示します。
+- 判定にはShairport Syncの `pbeg` / `pend` / `paus` / `pfls` / `pres` / `prsm` / `pffr` 通知を使用します。停止通知が届かない場合は無再生を判定できません。
+
+待ち時間の変更例（10秒）:
+
+```sh
+IDLE_CLEAR_SECONDS=10 npm start
+```
+
+画像ファイルへの出力モードでは、クリア時に黒画面を `blank.png` として保存します。以前出力した曲ごとのPNGファイルは残ります。
+
+動作テスト（Node.js 22.13以上）:
+
+```sh
+npm test
+```

@@ -48,14 +48,18 @@ npm install
 
 ```bash
 # Shairport Syncからのメタデータをパイプで渡す
-npm run start < /tmp/shairport-sync-metadata
+npm start
 ```
 
 ### cron設定例
 
 ```crontab
-@reboot sleep 10 && cd /home/player/airplay-canvas && /home/player/.nvm/versions/node/v22.17.1/bin/node dist/index.js < /tmp/shairport-sync-metadata >> /home/player/airplay-canvas.log 2>&1
+@reboot sleep 10 && cd /home/player/airplay-canvas && /home/player/.nvm/versions/node/v22.17.1/bin/node dist/index.js <> /tmp/shairport-sync-metadata >> /home/player/airplay-canvas.log 2>&1
 ```
+
+`<>` は名前付きパイプを読み書き両用で開きます。`<` だけでは、Shairport Syncが書き込み側を開くまでアプリの起動自体が待たされ、起動時の画面クリアが実行されません。読み書き両用で開くことで、再生前でも起動でき、再生終了で書き込み側が閉じてもEOFで終了しなくなります。
+
+既にcrontabへ登録している場合も、`crontab -e` で `<` を `<>` に変更してください。コードの更新だけでは既存のcrontabは変わりません。この起動例は、メタデータの名前付きパイプが存在することを前提にしています。
 
 ### 開発モード
 

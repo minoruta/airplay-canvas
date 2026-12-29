@@ -54,7 +54,7 @@ npm start
 ### cron設定例
 
 ```crontab
-@reboot sleep 10 && cd /home/player/airplay-canvas && /home/player/.nvm/versions/node/v22.17.1/bin/node dist/index.js <> /tmp/shairport-sync-metadata >> /home/player/airplay-canvas.log 2>&1
+@reboot sleep 10 && cd /home/player/airplay-canvas && { /home/player/.nvm/versions/node/v22.17.1/bin/node scripts/clear-screen.cjs; /home/player/.nvm/versions/node/v22.17.1/bin/node dist/index.js <> /tmp/shairport-sync-metadata; } >> /home/player/airplay-canvas.log 2>&1
 ```
 
 `<>` は名前付きパイプを読み書き両用で開きます。`<` だけでは、Shairport Syncが書き込み側を開くまでアプリの起動自体が待たされ、起動時の画面クリアが実行されません。読み書き両用で開くことで、再生前でも起動でき、再生終了で書き込み側が閉じてもEOFで終了しなくなります。
@@ -150,3 +150,17 @@ IDLE_CLEAR_SECONDS=10 npm start
 ```sh
 npm test
 ```
+
+## 単独で画面をクリアする
+
+```sh
+node scripts/clear-screen.cjs
+# デバイスを指定する場合
+node scripts/clear-screen.cjs /dev/fb1
+# npmからも実行可能
+npm run clear-screen
+```
+
+既定の出力先は `FB_DEVICE` または `/dev/fb1` です。Linuxのsysfsから実際の行幅と仮想画面サイズを取得し、フレームバッファへゼロを書き込みます。Canvas・フォント・メタデータパイプ・ビルドは不要です。デバイスへの書き込み権限が必要です。エラー時は標準エラーへ理由を出して終了コード1を返します。
+
+上のcron例では、このコマンドを表示アプリより先に実行します。ログインコンソールなどが後から同じ画面へ書き込む場合、その表示は別途抑制する必要があります。
